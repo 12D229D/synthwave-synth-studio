@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Synthwave Synth Studio — Sintetizador Cyberpunk 80s & Secuenciador</title>
+  <meta name="description" content="Sintetizador analógico virtual polifónico y secuenciador de ritmos de 16 pasos con estética Synthwave 80s en Web Audio API pura.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎹</text></svg>">
+</head>
+<body>
+
+  <!-- 3D Perspective Retro Grid Animation Background -->
+  <div class="retro-grid-bg" aria-hidden="true">
+    <div class="grid-plane"></div>
+  </div>
+
+  <!-- Audio Context Activation Overlay -->
+  <div id="audio-start-overlay" class="audio-start-overlay" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+    <div class="overlay-content">
+      <h2 id="overlay-title" class="overlay-title">SYNTHWAVE STUDIO</h2>
+      <p class="overlay-desc">Haz clic en cualquier lugar para inicializar el motor de audio Web Audio API a 44.1kHz con síntesis polifónica y efectos analógicos.</p>
+      <button type="button" class="btn-cyber active" id="btn-start-audio">INICIAR SISTEMA</button>
+    </div>
+  </div>
+
+  <!-- Studio Header -->
+  <header class="studio-header">
+    <div class="logo-container">
+      <h1 class="studio-title">SYNTHWAVE STUDIO</h1>
+      <span class="studio-badge">VIRTUAL ANALOG &bull; 80s WORKSTATION</span>
+    </div>
+
+    <div class="header-controls">
+      <div class="master-vol-control">
+        <label for="master-volume" class="vol-label">MASTER:</label>
+        <input type="range" id="master-volume" class="vol-slider" min="0" max="1.2" step="0.01" value="0.8" aria-label="Volumen Maestro">
+        <span id="master-volume-val" class="vol-value">80%</span>
+      </div>
+
+      <button type="button" id="btn-record" class="btn-cyber" title="Graba la sesión en formato audio">GRABAR</button>
+      <button type="button" id="btn-power" class="btn-cyber active" title="Estado de la tarjeta de sonido">PWR ON</button>
+    </div>
+  </header>
+
+  <!-- Main Workstation Layout -->
+  <main class="studio-main">
+
+    <!-- Top Deck: CRT Oscilloscope Visualizer & Presets Panel -->
+    <section class="top-deck" aria-label="Pantalla CRT y Presets">
+      <!-- CRT Oscilloscope Screen -->
+      <article class="crt-frame">
+        <div class="crt-header">
+          <div class="deck-title">
+            <span>⚡ OSCILOSCOPIO ANALÓGICO CRT</span>
+          </div>
+          <button type="button" id="btn-scope-mode" class="btn-cyber" style="padding: 0.25rem 0.6rem; font-size: 0.72rem;">MODO: OSC</button>
+        </div>
+        <canvas id="oscilloscope-canvas" class="oscilloscope-canvas" width="640" height="180"></canvas>
+      </article>
+
+      <!-- Preset Bank & Hardware Status -->
+      <article class="preset-deck">
+        <div class="preset-controls">
+          <div class="deck-title">
+            <span>💾 BANCO DE PRESETS</span>
+          </div>
+          <select id="preset-select" class="preset-select" aria-label="Seleccionar Preset de Sonido">
+            <!-- Populated dynamically by presets.js -->
+          </select>
+          <button type="button" id="btn-save-preset" class="btn-cyber" style="width: 100%; justify-content: center;">GUARDAR PRESET</button>
+        </div>
+
+        <div class="midi-status-badge">
+          <div class="midi-indicator" id="midi-led"></div>
+          <span id="midi-status">Escaneando puertos MIDI USB...</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Synthesizer Architecture Modules Grid -->
+    <section class="synth-racks-grid" aria-label="Módulos de Síntesis">
+
+      <!-- Module 1: OSCILLATOR 1 -->
+      <article class="synth-module" id="module-osc1">
+        <div class="module-header">
+          <h3 class="module-title">OSCILADOR 1</h3>
+          <select id="osc1-type" class="param-select" aria-label="Forma de onda Oscilador 1">
+            <option value="sawtooth" selected>Sawtooth (Diente de Sierra)</option>
+            <option value="square">Square (Cuadrada)</option>
+            <option value="triangle">Triangle (Triangular)</option>
+            <option value="sine">Sine (Senoidal)</option>
+          </select>
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="osc1-octave" class="param-label">Octava</label>
+            <span id="osc1-octave-val" class="param-badge">0</span>
+          </div>
+          <input type="range" id="osc1-octave" class="param-slider" min="-2" max="2" step="1" value="0">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="osc1-semitone" class="param-label">Semitono</label>
+            <span id="osc1-semitone-val" class="param-badge">0</span>
+          </div>
+          <input type="range" id="osc1-semitone" class="param-slider" min="-12" max="12" step="1" value="0">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="osc1-detune" class="param-label">Detune (Cents)</label>
+            <span id="osc1-detune-val" class="param-badge">-6</span>
+          </div>
+          <input type="range" id="osc1-detune" class="param-slider" min="-50" max="50" step="1" value="-6">
+        </div>
+      </article>
+
+      <!-- Module 2: OSCILLATOR 2 -->
+      <article class="synth-module" id="module-osc2">
+        <div class="module-header">
+          <h3 class="module-title">OSCILADOR 2</h3>
+          <select id="osc2-type" class="param-select" aria-label="Forma de onda Oscilador 2">
+            <option value="square" selected>Square (Cuadrada)</option>
+            <option value="sawtooth">Sawtooth (Diente de Sierra)</option>
+            <option value="triangle">Triangle (Triangular)</option>
+            <option value="sine">Sine (Senoidal)</option>
+          </select>
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="osc2-octave" class="param-label">Octava</label>
+            <span id="osc2-octave-val" class="param-badge">-1</span>
+          </div>
+          <input type="range" id="osc2-octave" class="param-slider" min="-2" max="2" step="1" value="-1">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="osc2-semitone" class="param-label">Semitono</label>
+            <span id="osc2-semitone-val" class="param-badge">0</span>
+          </div>
+          <input type="range" id="osc2-semitone" class="param-slider" min="-12" max="12" step="1" value="0">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="osc2-detune" class="param-label">Detune (Cents)</label>
+            <span id="osc2-detune-val" class="param-badge">8</span>
+          </div>
+          <input type="range" id="osc2-detune" class="param-slider" min="-50" max="50" step="1" value="8">
+        </div>
+      </article>
+
+      <!-- Module 3: MIXER & LFO -->
+      <article class="synth-module" id="module-mixer-lfo">
+        <div class="module-header">
+          <h3 class="module-title">MIXER & LFO</h3>
+          <select id="lfo-target" class="param-select" aria-label="Destino del LFO">
+            <option value="cutoff">LFO &rarr; Filtro</option>
+            <option value="pitch">LFO &rarr; Pitch (Vibrato)</option>
+            <option value="amp">LFO &rarr; Amp (Tremolo)</option>
+          </select>
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="osc-mix" class="param-label">Mix OSC1 &harr; OSC2</label>
+            <span id="osc-mix-val" class="param-badge">0.45</span>
+          </div>
+          <input type="range" id="osc-mix" class="param-slider" min="0" max="1" step="0.01" value="0.45">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="lfo-type" class="param-label">LFO Onda</label>
+            <select id="lfo-type" class="param-select" style="padding: 0.15rem 0.4rem;">
+              <option value="sine">Sine</option>
+              <option value="triangle">Triangle</option>
+              <option value="square">Square</option>
+              <option value="sawtooth">Sawtooth</option>
+            </select>
+          </div>
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="lfo-rate" class="param-label">LFO Velocidad (Hz)</label>
+            <span id="lfo-rate-val" class="param-badge">3.0</span>
+          </div>
+          <input type="range" id="lfo-rate" class="param-slider" min="0.1" max="20" step="0.1" value="3.0">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="lfo-depth" class="param-label">LFO Profundidad</label>
+            <span id="lfo-depth-val" class="param-badge">0.25</span>
+          </div>
+          <input type="range" id="lfo-depth" class="param-slider" min="0" max="1" step="0.01" value="0.25">
+        </div>
+      </article>
+
+      <!-- Module 4: FILTER & FILTER ENVELOPE -->
+      <article class="synth-module" id="module-filter">
+        <div class="module-header">
+          <h3 class="module-title">FILTRO RESONANTE</h3>
+          <select id="filter-type" class="param-select" aria-label="Tipo de Filtro">
+            <option value="lowpass" selected>Lowpass (Paso Bajo)</option>
+            <option value="bandpass">Bandpass (Paso Banda)</option>
+            <option value="highpass">Highpass (Paso Alto)</option>
+          </select>
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="filter-cutoff" class="param-label">Frecuencia de Corte (Hz)</label>
+            <span id="filter-cutoff-val" class="param-badge">3500</span>
+          </div>
+          <input type="range" id="filter-cutoff" class="param-slider" min="50" max="15000" step="10" value="3500">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="filter-resonance" class="param-label">Resonancia Q</label>
+            <span id="filter-resonance-val" class="param-badge">3.5</span>
+          </div>
+          <input type="range" id="filter-resonance" class="param-slider" min="0.1" max="20" step="0.1" value="3.5">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="filter-env-amt" class="param-label">Env Mod Amount</label>
+            <span id="filter-env-amt-val" class="param-badge">2500</span>
+          </div>
+          <input type="range" id="filter-env-amt" class="param-slider" min="-8000" max="8000" step="50" value="2500">
+        </div>
+        <div class="param-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+          <div>
+            <label for="filter-attack" class="param-label" style="font-size: 0.68rem;">F-Ataque</label>
+            <input type="range" id="filter-attack" class="param-slider" min="0.01" max="1.5" step="0.01" value="0.05">
+          </div>
+          <div>
+            <label for="filter-decay" class="param-label" style="font-size: 0.68rem;">F-Decay</label>
+            <input type="range" id="filter-decay" class="param-slider" min="0.01" max="2.0" step="0.01" value="0.25">
+          </div>
+          <div>
+            <label for="filter-sustain" class="param-label" style="font-size: 0.68rem;">F-Sustain</label>
+            <input type="range" id="filter-sustain" class="param-slider" min="0" max="1" step="0.01" value="0.4">
+          </div>
+          <div>
+            <label for="filter-release" class="param-label" style="font-size: 0.68rem;">F-Release</label>
+            <input type="range" id="filter-release" class="param-slider" min="0.01" max="3.0" step="0.01" value="0.4">
+          </div>
+        </div>
+      </article>
+
+      <!-- Module 5: AMPLIFIER ENVELOPE (ADSR) -->
+      <article class="synth-module" id="module-amp">
+        <div class="module-header">
+          <h3 class="module-title">ENV VOLUMEN (ADSR)</h3>
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="amp-attack" class="param-label">Attack (Ataque)</label>
+            <span id="amp-attack-val" class="param-badge">0.02s</span>
+          </div>
+          <input type="range" id="amp-attack" class="param-slider" min="0.005" max="2.0" step="0.01" value="0.02">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="amp-decay" class="param-label">Decay (Caída)</label>
+            <span id="amp-decay-val" class="param-badge">0.35s</span>
+          </div>
+          <input type="range" id="amp-decay" class="param-slider" min="0.01" max="3.0" step="0.01" value="0.35">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="amp-sustain" class="param-label">Sustain (Nivel)</label>
+            <span id="amp-sustain-val" class="param-badge">0.65</span>
+          </div>
+          <input type="range" id="amp-sustain" class="param-slider" min="0" max="1" step="0.01" value="0.65">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="amp-release" class="param-label">Release (Relajación)</label>
+            <span id="amp-release-val" class="param-badge">0.45s</span>
+          </div>
+          <input type="range" id="amp-release" class="param-slider" min="0.01" max="4.0" step="0.01" value="0.45">
+        </div>
+      </article>
+
+      <!-- Module 6: EFFECTS RACK (DRIVE, DELAY, REVERB) -->
+      <article class="synth-module" id="module-effects">
+        <div class="module-header">
+          <h3 class="module-title">RACK FX VINTAGE</h3>
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="fx-drive" class="param-label">Overdrive / Saturación</label>
+            <span id="fx-drive-val" class="param-badge">15</span>
+          </div>
+          <input type="range" id="fx-drive" class="param-slider" min="0" max="100" step="1" value="15">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="delay-time" class="param-label">Tape Delay Tiempo / Mix</label>
+            <span id="delay-time-val" class="param-badge">0.35s</span>
+          </div>
+          <input type="range" id="delay-time" class="param-slider" min="0.05" max="1.0" step="0.01" value="0.35">
+          <input type="range" id="delay-mix" class="param-slider" min="0" max="1" step="0.01" value="0.3" title="Delay Mix">
+        </div>
+        <div class="param-group">
+          <div class="param-row">
+            <label for="reverb-decay" class="param-label">80s Reverb Decay / Mix</label>
+            <span id="reverb-decay-val" class="param-badge">2.5s</span>
+          </div>
+          <input type="range" id="reverb-decay" class="param-slider" min="0.5" max="5.0" step="0.1" value="2.5">
+          <input type="range" id="reverb-mix" class="param-slider" min="0" max="1" step="0.01" value="0.35" title="Reverb Mix">
+        </div>
+      </article>
+
+    </section>
+
+    <!-- 16-Step Pattern Sequencer Rack -->
+    <section class="sequencer-rack" aria-label="Secuenciador de 16 pasos">
+      <div class="sequencer-top-bar">
+        <div class="deck-title">
+          <span>🥁 SECUENCIADOR RETRO 16 PASOS & DRUM MACHINE</span>
+        </div>
+
+        <div class="seq-controls-group">
+          <div class="bpm-control">
+            <label for="seq-bpm" class="vol-label">TEMPO:</label>
+            <input type="range" id="seq-bpm" class="vol-slider" min="60" max="180" step="1" value="124" aria-label="Tempo BPM">
+            <span id="seq-bpm-val" class="vol-value">124 BPM</span>
+          </div>
+
+          <button type="button" id="seq-play-btn" class="btn-cyber">PLAY</button>
+          <button type="button" id="seq-stop-btn" class="btn-cyber">STOP</button>
+          <button type="button" id="seq-clear-btn" class="btn-cyber">LIMPIAR</button>
+          <button type="button" id="seq-random-btn" class="btn-cyber">RANDOM</button>
+        </div>
+      </div>
+
+      <!-- Drum & Melody Grid Container -->
+      <div class="seq-grid-container">
+        <!-- Kick Track -->
+        <div class="seq-track">
+          <span class="track-label">KICK</span>
+          <div class="steps-row" id="grid-kick"></div>
+        </div>
+        <!-- Snare Track -->
+        <div class="seq-track">
+          <span class="track-label">SNARE</span>
+          <div class="steps-row" id="grid-snare"></div>
+        </div>
+        <!-- HiHat Track -->
+        <div class="seq-track">
+          <span class="track-label">HI-HAT</span>
+          <div class="steps-row" id="grid-hihat"></div>
+        </div>
+        <!-- Tom Track -->
+        <div class="seq-track">
+          <span class="track-label">TOM</span>
+          <div class="steps-row" id="grid-tom"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Virtual Piano Keyboard & QWERTY Map -->
+    <section class="keyboard-section" aria-label="Teclado Virtual de Piano">
+      <div class="keyboard-controls-bar">
+        <div class="deck-title">
+          <span>🎹 TECLADO VIRTUAL INTERACTIVO &bull; QWERTY / MIDI</span>
+        </div>
+
+        <div class="octave-selector">
+          <span class="param-label">OCTAVA:</span>
+          <button type="button" id="btn-oct-down" class="btn-cyber" style="padding: 0.3rem 0.7rem;">&minus;</button>
+          <span id="current-octave-val" class="param-badge" style="font-size: 0.9rem; min-width: 50px; text-align: center;">C3-C5</span>
+          <button type="button" id="btn-oct-up" class="btn-cyber" style="padding: 0.3rem 0.7rem;">&#43;</button>
+        </div>
+      </div>
+
+      <!-- Piano Keys Container -->
+      <div id="piano-keyboard" class="piano-container">
+        <!-- Injected dynamically by keyboard.js -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Studio Footer -->
+  <footer class="studio-footer">
+    <p>Synthwave Synth Studio &bull; Motor Web Audio API nativo &bull; Diseñado con estándares Codex para máxima fidelidad analógica</p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/app.js"></script>
+</body>
+</html>
